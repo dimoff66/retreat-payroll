@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Retreat Payroll</title>
+<style>
+:root{--bg:#f4f1ec;--card:#fff;--ink:#222;--mute:#777;--line:#ddd6cb;--acc:#2f6f5e;--accl:#dcefe9;--warn:#b3261e;--head:#ebe5db}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{padding-top:env(safe-area-inset-top,0px)}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.35 system-ui,-apple-system,Roboto,sans-serif}
+#app{height:100%;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--acc);color:#fff;flex:0 0 auto}
+header h1{font-size:19px;margin:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header .sub{font-size:13px;opacity:.9}
+header button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:8px;padding:8px 12px;font-size:15px}
+main{padding:12px;overflow:auto;flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;display:flex;flex-direction:column;gap:3px}
+.card b{font-size:17px}.card span{color:var(--mute);font-size:14px}
+.empty{color:var(--mute);text-align:center;margin-top:40px}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:12px 16px;font-size:16px}
+.btn.sec{background:var(--accl);color:var(--acc)}
+.btn.danger{background:#fbe9e7;color:var(--warn)}
+.btn.block{display:block;width:100%;margin-top:8px}
+.row{display:flex;gap:8px;margin-top:10px}.row .btn{flex:1}
+.links{display:flex;gap:10px;margin-top:18px}.links .btn{flex:1;font-size:14px;padding:10px}
+.wrap{flex:1;overflow:auto;background:var(--card)}
+table{border-collapse:separate;border-spacing:0;font-size:15px}
+th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0 6px;text-align:center;white-space:nowrap;background:var(--card);min-width:84px}
+th small{display:block;font-weight:400;color:var(--mute);font-size:11px}
+.c1{position:sticky;left:0;z-index:2;min-width:88px;max-width:88px;width:88px;text-align:left;background:var(--head)}
+.c2{position:sticky;left:88px;z-index:2;min-width:80px;max-width:80px;width:80px;background:var(--head);font-weight:600;border-right:2px solid #bdb3a3}
+thead th{position:sticky;background:var(--head);z-index:3}
+.r1{top:0;height:54px}.r2{top:54px;height:46px;border-bottom:2px solid #bdb3a3}
+thead .c1,thead .c2{z-index:5}
+tbody tr{height:46px}
+.w{cursor:pointer;overflow:hidden;text-overflow:ellipsis;max-width:120px}
+.cell{cursor:pointer;position:relative}.cell.f{background:var(--accl);font-weight:600}
+.cell.p{background:#bfe3d6}
+.ck{position:absolute;top:1px;right:3px;font-size:12px;line-height:1;color:#1b6b3a;font-weight:700}
+.rem{display:block;font-weight:400;font-size:11px;color:var(--mute)}
+.rem.z{color:#1b6b3a}
+.pm .tap{cursor:pointer;outline:2px dashed var(--acc);outline-offset:-3px}
+.bar{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px));background:var(--head);border-top:2px solid #bdb3a3}
+.bar .chk{border:0;padding:4px 0;font-weight:600;margin:0}
+.bar .note{margin:0;flex:1}
+.grand{color:var(--acc);font-size:16px}
+.corner button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:6px 4px;font-size:13px;width:100%}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+.md{background:#fff;width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:18px;max-height:92vh;overflow:auto}
+.md h2{margin:0 0 10px;font-size:18px}
+label{display:block;font-size:13px;color:var(--mute);margin-top:10px}
+textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font-family:monospace}
+input[type=text],input[type=number],input[type=date]{width:100%;padding:11px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.chk{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);color:var(--ink);font-size:16px;margin:0}
+.chk input{width:22px;height:22px}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{background:var(--accl);color:var(--acc);border:0;border-radius:16px;padding:8px 12px;font-size:14px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:99;display:none}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+<div id="toast"></div>
+<script>
+const KEY = 'retreatPayroll.v1';
+let S = load();
+let view = { page: 'list', rid: null };
+
+/* ---------- storage ---------- */
+function load() {
+  try {
+    const r = localStorage.getItem(KEY);
+    if (r) { const d = JSON.parse(r); if (d && Array.isArray(d.workers) && Array.isArray(d.retreats)) return norm(d); }
+  } catch (e) {}
+  return { workers: [], retreats: [] };
+}
+function norm(d) { d.retreats.forEach(r => { r.cells = r.cells || {}; r.paid = r.paid || {}; }); return d; }
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch (e) { toast('Could not save data! Use Export backup.'); }
+}
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => (Math.round(n * 100) / 100).toLocaleString('en-US');
+const parseD = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const fmtDate = s => parseD(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const fmtFull = s => parseD(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const dow = s => parseD(s).toLocaleDateString('en-GB', { weekday: 'short' });
+const getR = () => S.retreats.find(r => r.id === view.rid);
+const getW = id => S.workers.find(w => w.id === id);
+function datesOf(r) {
+  const out = []; let d = parseD(r.start); const e = parseD(r.end);
+  while (d <= e && out.length < 400) { out.push(iso(d)); d.setDate(d.getDate() + 1); }
+  return out;
+}
+function retreatTotal(r) {
+  const ds = datesOf(r); let t = 0;
+  r.workerIds.forEach(w => ds.forEach(d => t += r.cells[w + '|' + d] || 0));
+  return t;
+}
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 2500);
+}
+function modal(html) { $('modal').innerHTML = `<div class="ov" onclick="if(event.target===this)closeModal()"><div class="md">${html}</div></div>`; }
+function closeModal() { $('modal').innerHTML = ''; }
+let _ask = null;
+function ask(msg, fn) {
+  _ask = fn;
+  modal(`<h2>Please confirm</h2><p>${esc(msg)}</p>
+    <div class="row"><button class="btn danger" onclick="const f=_ask;closeModal();if(f)f()">Yes</button>
+    <button class="btn sec" onclick="closeModal()">Cancel</button></div>`);
+}
+const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) && n >= 0 ? n : null; };
+
+/* ---------- navigation ---------- */
+function openRetreat(id) { view = { page: 'retreat', rid: id }; location.hash = 'retreat'; render(); }
+function goBack() { if (location.hash) history.back(); else { view.page = 'list'; render(); } }
+window.addEventListener('hashchange', () => { if (!location.hash && view.page === 'retreat') { view.page = 'list'; render(); } });
+
+/* ---------- render ---------- */
+function render() { view.page === 'list' ? renderList() : renderRetreat(); }
+
+function renderList() {
+  const rs = [...S.retreats].sort((a, b) => b.start.localeCompare(a.start));
+  $('app').innerHTML = `
+    <header><h1>Retreats</h1></header>
+    <main>
+      ${rs.length ? rs.map(r => `
+        <div class="card" onclick="openRetreat('${r.id}')">
+          <b>${esc(r.name)}</b>
+          <span>${fmtFull(r.start)} – ${fmtFull(r.end)}</span>
+          <span>${r.workerIds.length} worker(s) · total paid ${fmt(retreatTotal(r))}</span>
+        </div>`).join('') : '<p class="empty">No retreats yet.<br>Tap “New retreat” to start.</p>'}
+      <button class="btn block" onclick="retreatForm()">+ New retreat</button>
+      <div class="links">
+        <button class="btn sec" onclick="exportData()">Export backup</button>
+        <button class="btn sec" onclick="importModal()">Import backup</button>
+      </div>
+    </main>`;
+}
+
+function renderRetreat() {
+  const r = getR();
+  if (!r) { view.page = 'list'; return render(); }
+  const old = document.querySelector('.wrap');
+  const sl = old ? old.scrollLeft : 0, st = old ? old.scrollTop : 0;
+  const ds = datesOf(r);
+  const ws = r.workerIds.map(getW).filter(Boolean);
+  const val = (w, d) => r.cells[w.id + '|' + d];
+  const dayT = d => ws.reduce((s, w) => s + (val(w, d) || 0), 0);
+  const wT = w => ds.reduce((s, d) => s + (val(w, d) || 0), 0);
+  const grand = ws.reduce((s, w) => s + wT(w), 0);
+  const isP = (w, d) => !!r.paid[w.id + '|' + d];
+  const due = (w, d) => (val(w, d) !== undefined && !isP(w, d)) ? val(w, d) : 0;
+  const dayD = d => ws.reduce((s, w) => s + due(w, d), 0);
+  const wD = w => ds.reduce((s, d) => s + due(w, d), 0);
+  const grandD = ws.reduce((s, w) => s + wD(w), 0);
+  const sm = (t, dv) => `${fmt(t)}<small class="rem${dv === 0 && t > 0 ? ' z' : ''}">due ${fmt(dv)}</small>`;
+
+  $('app').innerHTML = `
+    <header>
+      <button onclick="goBack()">← Back</button>
+      <div style="flex:1;min-width:0"><h1>${esc(r.name)}</h1><div class="sub">${fmtFull(r.start)} – ${fmtFull(r.end)}</div></div>
+      <button onclick="retreatForm('${r.id}')">Edit</button>
+    </header>
+    <div class="wrap${view.pay ? ' pm' : ''}"><table>
+      <thead>
+        <tr>
+          <th class="c1 r1 corner"><button onclick="addWorkerModal()">+ Add worker</button></th>
+          <th class="c2 r1">Day total</th>
+          ${ws.map(w => `<th class="r1 w" onclick="workerModal('${w.id}')">${esc(w.name)}<small>${fmt(w.wage)} / day</small></th>`).join('')}
+        </tr>
+        <tr>
+          <th class="c1 r2">Total</th>
+          <th class="c2 r2 grand tap" onclick="sumTap('all')">${sm(grand, grandD)}</th>
+          ${ws.map(w => `<th class="r2 tap" onclick="sumTap('w','${w.id}')">${sm(wT(w), wD(w))}</th>`).join('')}
+        </tr>
+      </thead>
+      <tbody>
+        ${ds.map(d => `<tr>
+          <th class="c1">${fmtDate(d)}<small>${dow(d)}</small></th>
+          <td class="c2 tap" onclick="sumTap('d','${d}')">${sm(dayT(d), dayD(d))}</td>
+          ${ws.map(w => { const v = val(w, d); const p = v !== undefined && isP(w, d); return `<td class="cell${v !== undefined ? ' f' : ''}${p ? ' p' : ''}" onclick="cellTap('${w.id}','${d}')">${p ? '<span class="ck">✓</span>' : ''}${v !== undefined ? fmt(v) : ''}</td>`; }).join('')}
+        </tr>`).join('')}
+      </tbody>
+    </table>${ws.length ? '' : '<p class="empty">Tap “+ Add worker” to begin.</p>'}</div>
+    <footer class="bar">
+      <label class="chk"><input type="checkbox" ${view.pay ? 'checked' : ''} onchange="togglePay(this.checked)">Payment mode</label>
+      <span class="note">${view.pay ? 'Tap amounts or totals to mark paid / unpaid' : ''}</span>
+    </footer>`;
+  const nw = document.querySelector('.wrap'); nw.scrollLeft = sl; nw.scrollTop = st;
+}
+
+/* ---------- cells ---------- */
+function cellTap(wid, d) {
+  const r = getR(), w = getW(wid), k = wid + '|' + d;
+  if (view.pay) {
+    if (r.cells[k] === undefined) return;
+    if (r.paid[k]) delete r.paid[k]; else r.paid[k] = true;
+    save(); renderRetreat(); return;
+  }
+  if (r.cells[k] === undefined) { r.cells[k] = w.wage; save(); renderRetreat(); return; }
+  modal(`<h2>${esc(w.name)} · ${fmtDate(d)}</h2>
+    <label>Amount</label>
+    <input id="amt" type="number" inputmode="decimal" min="0" step="any" value="${r.cells[k]}">
+    <div class="row"><button class="btn" onclick="setCell('${wid}','${d}')">Save amount</button>
+    <button class="btn danger" onclick="clearCell('${wid}','${d}')">Clear</button></div>
+    <button class="btn sec block" onclick="closeModal()">Cancel</button>`);
+}
+function togglePay(on) { view.pay = on; renderRetreat(); }
+function sumTap(type, id) {
+  if (!view.pay) return;
+  const r = getR(), ds = datesOf(r);
+  const wl = r.workerIds.filter(x => getW(x));
+  const keys = [];
+  (type === 'w' ? [id] : wl).forEach(w => (type === 'd' ? [id] : ds).forEach(d => {
+    const k = w + '|' + d; if (r.cells[k] !== undefined) keys.push(k);
+  }));
+  if (!keys.length) return;
+  const allPaid = keys.every(k => r.paid[k]);
+  keys.forEach(k => { if (allPaid) delete r.paid[k]; else r.paid[k] = true; });
+  save(); renderRetreat();
+}
+function setCell(wid, d) {
+  const n = num($('amt').value); if (n === null) return toast('Enter a valid amount');
+  getR().cells[wid + '|' + d] = n; save(); closeModal(); renderRetreat();
+}
+function clearCell(wid, d) { delete getR().cells[wid + '|' + d]; delete getR().paid[wid + '|' + d]; save(); closeModal(); renderRetreat(); }
+
+/* ---------- workers ---------- */
+function addWorkerModal() {
+  const r = getR();
+  const others = S.workers.filter(w => !r.workerIds.includes(w.id));
+  modal(`<h2>Add worker</h2>
+    <label>Name</label><input id="wn" type="text" autocomplete="off">
+    <label>Daily wage</label><input id="ww" type="number" inputmode="decimal" min="0" step="any">
+    <button class="btn block" onclick="createWorker()">Add worker</button>
+    ${others.length ? `<label style="margin-top:16px">Or add an existing worker</label>
+      <div class="chips">${others.map(w => `<button class="chip" onclick="attachWorker('${w.id}')">${esc(w.name)} · ${fmt(w.wage)}</button>`).join('')}</div>` : ''}
+    <button class="btn sec block" onclick="closeModal()">Cancel</button>`);
+}
+function createWorker() {
+  const name = $('wn').value.trim(), wage = num($('ww').value);
+  if (!name) return toast('Enter a name');
+  if (wage === null) return toast('Enter a valid daily wage');
+  const w = { id: uid(), name, wage };
+  S.workers.push(w); getR().workerIds.push(w.id); save(); closeModal(); renderRetreat();
+}
+function attachWorker(id) { getR().workerIds.push(id); save(); closeModal(); renderRetreat(); }
+
+function workerModal(id) {
+  const w = getW(id);
+  modal(`<h2>Worker</h2>
+    <label>Name</label><input id="wn" type="text" value="${esc(w.name)}">
+    <label>Daily wage</label><input id="ww" type="number" inputmode="decimal" min="0" step="any" value="${w.wage}">
+    <div class="note">Changing the wage affects only cells filled from now on. Amounts already entered stay as they are.</div>
+    <button class="btn block" onclick="saveWorker('${id}')">Save</button>
+    <button class="btn danger block" onclick="removeWorker('${id}')">Remove from this retreat</button>
+    <button class="btn danger block" onclick="deleteWorker('${id}')">Delete worker everywhere</button>
+    <button class="btn sec block" onclick="closeModal()">Cancel</button>`);
+}
+function saveWorker(id) {
+  const name = $('wn').value.trim(), wage = num($('ww').value);
+  if (!name) return toast('Enter a name');
+  if (wage === null) return toast('Enter a valid daily wage');
+  const w = getW(id); w.name = name; w.wage = wage; save(); closeModal(); renderRetreat();
+}
+function purgeCells(r, id) { Object.keys(r.cells).forEach(k => { if (k.startsWith(id + '|')) { delete r.cells[k]; delete r.paid[k]; } }); }
+function removeWorker(id) { ask('Remove this worker from the retreat? Their entered amounts in this retreat will be deleted.', () => doRemoveWorker(id)); }
+function doRemoveWorker(id) {
+  const r = getR(); r.workerIds = r.workerIds.filter(x => x !== id); purgeCells(r, id);
+  save(); closeModal(); renderRetreat();
+}
+function deleteWorker(id) { ask('Delete this worker from ALL retreats? All their entered amounts will be deleted.', () => doDeleteWorker(id)); }
+function doDeleteWorker(id) {
+  S.retreats.forEach(r => { r.workerIds = r.workerIds.filter(x => x !== id); purgeCells(r, id); });
+  S.workers = S.workers.filter(w => w.id !== id);
+  save(); closeModal(); renderRetreat();
+}
+
+/* ---------- retreat form ---------- */
+function retreatForm(editId) {
+  const r = editId ? S.retreats.find(x => x.id === editId) : null;
+  const today = iso(new Date());
+  modal(`<h2>${r ? 'Edit retreat' : 'New retreat'}</h2>
+    <label>Name</label><input id="rn" type="text" value="${r ? esc(r.name) : ''}" autocomplete="off">
+    <label>Start date</label><input id="rs" type="date" value="${r ? r.start : today}">
+    <label>End date</label><input id="re" type="date" value="${r ? r.end : today}">
+    ${!r && S.workers.length ? `<label style="margin-top:16px">Who will work at this retreat?</label>
+      ${S.workers.map(w => `<label class="chk"><input type="checkbox" class="wc" value="${w.id}">${esc(w.name)} <span style="color:var(--mute);margin-left:auto">${fmt(w.wage)} / day</span></label>`).join('')}` : ''}
+    ${r ? '<div class="note">Amounts on dates outside the new period are hidden and not counted.</div>' : ''}
+    <button class="btn block" onclick="saveRetreat('${editId || ''}')">${r ? 'Save' : 'Create retreat'}</button>
+    ${r ? `<button class="btn danger block" onclick="deleteRetreat('${r.id}')">Delete retreat</button>` : ''}
+    <button class="btn sec block" onclick="closeModal()">Cancel</button>`);
+}
+function saveRetreat(editId) {
+  const name = $('rn').value.trim(), start = $('rs').value, end = $('re').value;
+  if (!name) return toast('Enter a name');
+  if (!start || !end) return toast('Choose both dates');
+  if (end < start) return toast('End date is before start date');
+  if ((parseD(end) - parseD(start)) / 864e5 > 365) return toast('Period is too long (max 1 year)');
+  if (editId) {
+    const r = S.retreats.find(x => x.id === editId); r.name = name; r.start = start; r.end = end;
+    save(); closeModal(); renderRetreat();
+  } else {
+    const ids = [...document.querySelectorAll('.wc:checked')].map(c => c.value);
+    const r = { id: uid(), name, start, end, workerIds: ids, cells: {}, paid: {} };
+    S.retreats.push(r); save(); closeModal(); openRetreat(r.id);
+  }
+}
+function deleteRetreat(id) { ask('Delete this retreat and all its amounts?', () => doDeleteRetreat(id)); }
+function doDeleteRetreat(id) {
+  S.retreats = S.retreats.filter(r => r.id !== id); save(); closeModal();
+  view = { page: 'list', rid: null }; if (location.hash) history.back(); else render();
+}
+
+/* ---------- backup ---------- */
+function exportData() {
+  modal(`<h2>Export backup</h2>
+    <div class="note">Copy this text and keep it somewhere safe (a note, or a message to yourself).</div>
+    <label>Backup</label><textarea id="bk" readonly rows="8">${esc(JSON.stringify(S))}</textarea>
+    <button class="btn block" onclick="copyBk()">Copy to clipboard</button>
+    <button class="btn sec block" onclick="closeModal()">Close</button>`);
+}
+function copyBk() {
+  const ta = $('bk'); ta.select(); ta.setSelectionRange(0, ta.value.length);
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  if (ok) return toast('Copied');
+  if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(() => toast('Copied'), () => toast('Select the text and copy it manually'));
+  else toast('Select the text and copy it manually');
+}
+function importModal() {
+  modal(`<h2>Import backup</h2>
+    <label>Paste backup text</label><textarea id="bi" rows="8"></textarea>
+    <button class="btn block" onclick="importText($('bi').value)">Import</button>
+    <button class="btn sec block" onclick="closeModal()">Cancel</button>`);
+}
+function importText(txt) {
+  try {
+    const d = JSON.parse(txt);
+    if (!d || !Array.isArray(d.workers) || !Array.isArray(d.retreats)) throw 0;
+    ask('Replace all current data with this backup?', () => { S = norm(d); save(); render(); toast('Backup imported'); });
+  } catch (e) { toast('Invalid backup text'); }
+}
+
+render();
+</script>
+</body>
+</html>
